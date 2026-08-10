@@ -1,0 +1,10 @@
+{
+  "rootDir": "..",
+  "testEnvironment": "node",
+  "testMatch": ["<rootDir>/test/integration/**/*.itest.ts"],
+  "transform": { "^.+\\.(t|j)s$": "@swc/jest" },
+  "moduleFileExtensions": ["js", "json", "ts"],
+  "moduleNameMapper": { "^@/(.*)$": "<rootDir>/src/$1" },
+  "setupFiles": ["<rootDir>/test/integration/setup-env.ts"],
+  "testTimeout": 30000
+}

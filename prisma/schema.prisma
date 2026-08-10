@@ -1,0 +1,102 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  extensions = [pg_trgm]
+}
+
+model Make {
+  makeId        Int       @id @map("make_id")
+  makeName      String    @map("make_name")
+  typesDigest   String?   @map("types_digest") @db.Char(64)
+  typesSyncedAt DateTime? @map("types_synced_at")
+  firstSeenAt   DateTime  @default(now()) @map("first_seen_at")
+  lastSeenAt    DateTime  @default(now()) @map("last_seen_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  vehicleTypes MakeVehicleType[]
+
+  @@index([typesSyncedAt])
+  @@index([deletedAt])
+  @@index([makeName(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@map("make")
+}
+
+model VehicleType {
+  typeId   Int    @id @map("type_id")
+  typeName String @map("type_name")
+
+  makes MakeVehicleType[]
+
+  @@map("vehicle_type")
+}
+
+model MakeVehicleType {
+  makeId Int @map("make_id")
+  typeId Int @map("type_id")
+
+  make        Make        @relation(fields: [makeId], references: [makeId], onDelete: Cascade)
+  vehicleType VehicleType @relation(fields: [typeId], references: [typeId], onDelete: Cascade)
+
+  @@id([makeId, typeId])
+  @@index([typeId])
+  @@map("make_vehicle_type")
+}
+
+enum SyncTrigger {
+  STARTUP
+  CRON
+  MANUAL
+  ON_DEMAND
+}
+
+enum SyncMode {
+  APPLY
+  DRY_RUN
+}
+
+enum SyncScope {
+  ROSTER
+  TYPES
+  FULL
+}
+
+enum SyncStatus {
+  RUNNING
+  COMPLETED
+  PARTIAL
+  FAILED
+}
+
+model SyncRun {
+  id                  String      @id @default(uuid())
+  trigger             SyncTrigger
+  mode                SyncMode    @default(APPLY)
+  scope               SyncScope   @default(FULL)
+  status              SyncStatus  @default(RUNNING)
+  startedAt           DateTime    @default(now()) @map("started_at")
+  finishedAt          DateTime?   @map("finished_at")
+  durationMs          Int?        @map("duration_ms")
+  makesDigest         String?     @map("makes_digest") @db.Char(64)
+  previousMakesDigest String?     @map("previous_makes_digest") @db.Char(64)
+  rosterChanged       Boolean?    @map("roster_changed")
+  makesTotal          Int         @default(0) @map("makes_total")
+  makesAdded          Int         @default(0) @map("makes_added")
+  makesRenamed        Int         @default(0) @map("makes_renamed")
+  makesRemoved        Int         @default(0) @map("makes_removed")
+  makesUnchanged      Int         @default(0) @map("makes_unchanged")
+  typesFetched        Int         @default(0) @map("types_fetched")
+  typesChanged        Int         @default(0) @map("types_changed")
+  typesUnchanged      Int         @default(0) @map("types_unchanged")
+  typesFailed         Int         @default(0) @map("types_failed")
+  skippedEntries      Int         @default(0) @map("skipped_entries")
+  error               String?
+  details             Json?
+
+  @@index([startedAt(sort: Desc)])
+  @@index([status, startedAt(sort: Desc)])
+  @@map("sync_run")
+}

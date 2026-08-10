@@ -1,0 +1,32 @@
+groups:
+  - name: vehicle-data-service
+    rules:
+      - alert: SyncDataGoingStale
+        expr: time() - vehicle_svc_sweep_last_success_timestamp_seconds > 129600
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: No successful sync in over 36 hours
+
+      - alert: DatasetIncomplete
+        expr: vehicle_svc_data_completeness_ratio < 0.95
+        for: 1h
+        labels: { severity: warning }
+        annotations:
+          summary: Fewer than 95% of makes have fresh vehicle types
+
+      - alert: UpstreamCircuitOpen
+        expr: vehicle_svc_vpic_circuit_state == 2
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: vPIC circuit breaker has been open for 5 minutes
+
+      - alert: LazyLoadingNotConverging
+        expr: |
+          sum(rate(vehicle_svc_types_resolution_total{outcome="cold"}[1h]))
+            / clamp_min(sum(rate(vehicle_svc_types_resolution_total[1h])), 0.001) > 0.5
+        for: 6h
+        labels: { severity: warning }
+        annotations:
+          summary: Majority of type resolutions are still cold after 6 hours

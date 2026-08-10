@@ -1,0 +1,407 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/internal/sync": {
+      "post": {
+        "description": "Manual sync trigger",
+        "operationId": "AdminController_triggerSync",
+        "parameters": [
+          {
+            "name": "x-admin-key",
+            "in": "header",
+            "description": "Admin key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriggerSyncDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Sync accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncAcceptedDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown scope."
+          },
+          "404": {
+            "description": "Missing or invalid admin key"
+          }
+        },
+        "summary": "Trigger a sync",
+        "tags": [
+          "internal"
+        ]
+      }
+    },
+    "/internal/sync/{runId}": {
+      "get": {
+        "operationId": "AdminController_getRun",
+        "parameters": [
+          {
+            "name": "x-admin-key",
+            "in": "header",
+            "description": "Admin key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncRunRecordDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing or invalid admin key"
+          }
+        },
+        "summary": "Fetch a sync run",
+        "tags": [
+          "internal"
+        ]
+      }
+    },
+    "/internal/export": {
+      "get": {
+        "description": "Full unified JSON document",
+        "operationId": "AdminController_export",
+        "parameters": [
+          {
+            "name": "x-admin-key",
+            "in": "header",
+            "description": "Admin key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "requireComplete",
+            "required": false,
+            "in": "query",
+            "description": "When true, returns 409 instead of a partial dataset.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "json",
+                "ndjson"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Array of makes, each with its vehicle types."
+          },
+          "404": {
+            "description": "Missing or invalid admin key"
+          },
+          "409": {
+            "description": "Dataset incomplete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncompleteExportDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Full unified JSON document",
+        "tags": [
+          "internal"
+        ]
+      }
+    },
+    "/health/live": {
+      "get": {
+        "operationId": "HealthController_live",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "operationId": "HealthController_ready",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Health"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Vehicle Data Service API",
+    "description": "API for vehicle data service",
+    "version": "1.0",
+    "contact": {}
+  },
+  "tags": [
+    {
+      "name": "internal",
+      "description": "Internal routes"
+    },
+    {
+      "name": "health",
+      "description": "Health probes"
+    }
+  ],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "admin-key": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-admin-key"
+      }
+    },
+    "schemas": {
+      "TriggerSyncDto": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "ROSTER",
+              "TYPES",
+              "FULL"
+            ],
+            "default": "FULL",
+            "description": "ROSTER syncs the make list only. TYPES sweeps vehicle types. FULL does both."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "apply",
+              "dry_run"
+            ],
+            "default": "apply",
+            "description": "dry_run reports what would change and writes nothing. apply is accepted and runs in the background."
+          },
+          "force": {
+            "type": "boolean",
+            "description": "Bypasses the per-make TTL.",
+            "default": false
+          },
+          "makeLimit": {
+            "type": "number",
+            "description": "",
+            "example": 50
+          }
+        }
+      },
+      "SyncAcceptedDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "accepted"
+          },
+          "scope": {
+            "type": "string",
+            "example": "FULL"
+          },
+          "message": {
+            "type": "string",
+            "example": "Sync started"
+          }
+        },
+        "required": [
+          "status",
+          "scope",
+          "message"
+        ]
+      },
+      "SyncRunRecordDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "STARTUP",
+              "CRON",
+              "MANUAL",
+              "ON_DEMAND"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "APPLY",
+              "DRY_RUN"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "RUNNING",
+              "COMPLETED",
+              "PARTIAL",
+              "FAILED"
+            ]
+          },
+          "makesDigest": {
+            "type": "object",
+            "description": "Signature this run produced.",
+            "nullable": true
+          },
+          "previousMakesDigest": {
+            "type": "object",
+            "description": "Signature it compared against.",
+            "nullable": true
+          },
+          "rosterChanged": {
+            "type": "object",
+            "nullable": true
+          },
+          "makesTotal": {
+            "type": "number"
+          },
+          "makesAdded": {
+            "type": "number"
+          },
+          "makesRenamed": {
+            "type": "number"
+          },
+          "makesRemoved": {
+            "type": "number"
+          },
+          "makesUnchanged": {
+            "type": "number"
+          },
+          "typesFetched": {
+            "type": "number"
+          },
+          "typesChanged": {
+            "type": "number"
+          },
+          "typesUnchanged": {
+            "type": "number"
+          },
+          "typesFailed": {
+            "type": "number"
+          },
+          "skippedEntries": {
+            "type": "number"
+          },
+          "durationMs": {
+            "type": "object",
+            "nullable": true
+          },
+          "error": {
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "trigger",
+          "mode",
+          "status",
+          "makesDigest",
+          "previousMakesDigest",
+          "rosterChanged",
+          "makesTotal",
+          "makesAdded",
+          "makesRenamed",
+          "makesRemoved",
+          "makesUnchanged",
+          "typesFetched",
+          "typesChanged",
+          "typesUnchanged",
+          "typesFailed",
+          "skippedEntries",
+          "durationMs",
+          "error"
+        ]
+      },
+      "IncompleteExportDto": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "example": "INCOMPLETE_DATASET"
+          },
+          "completeness": {
+            "type": "number",
+            "example": 0.42,
+            "description": ""
+          },
+          "totalMakes": {
+            "type": "number"
+          },
+          "freshMakes": {
+            "type": "number"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error",
+          "completeness",
+          "totalMakes",
+          "freshMakes",
+          "message"
+        ]
+      }
+    }
+  }
+}

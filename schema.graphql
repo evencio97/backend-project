@@ -1,0 +1,156 @@
+# ------------------------------------------------------
+# THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+# ------------------------------------------------------
+
+"""How much of the dataset currently has fresh vehicle types."""
+type DataCompletenessDto {
+  freshMakes: Int!
+
+  """freshMakes / totalMakes, 1 when there are no makes."""
+  ratio: Float!
+  totalMakes: Int!
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+"""A page of makes."""
+type MakeConnectionDto {
+  """Rows with cursors, for paging."""
+  edges: [MakeEdgeDto!]!
+
+  """
+  The same rows unwrapped. This is the required output shape exactly, unlike `edges`, which nests each row under `node`.
+  """
+  nodes: [MakeDto!]!
+  pageInfo: PageInfoDto!
+
+  """Total rows matching the filter, ignoring pagination."""
+  totalCount: Int!
+}
+
+"""A vehicle manufacturer and the vehicle types it produces."""
+type MakeDto {
+  """Upstream Make_ID."""
+  makeId: ID!
+
+  """Manufacturer name as reported upstream."""
+  makeName: String!
+
+  """
+  True when the types served are past the freshness window or a refresh was skipped because the per-request fetch budget was reached.
+  """
+  typesStale: Boolean!
+
+  """When these types were last confirmed against upstream; null if never."""
+  typesSyncedAt: DateTime
+  vehicleTypes: [VehicleTypeDto!]!
+}
+
+"""A make paired with its opaque pagination cursor."""
+type MakeEdgeDto {
+  """Opaque cursor for this row; pass as `after`."""
+  cursor: String!
+  node: MakeDto!
+}
+
+"""Filters applied before pagination."""
+input MakeFilterInput {
+  """Case-insensitive substring match on the make name."""
+  nameContains: String
+
+  """
+  Only makes associated with EVERY listed type id (intersection, not union).
+  """
+  vehicleTypeIds: [ID!]
+}
+
+type PageInfoDto {
+  endCursor: String
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+}
+
+type Query {
+  """Fraction of makes whose vehicle types are within the freshness window."""
+  dataCompleteness: DataCompletenessDto!
+
+  """Most recent ingestion run — observability without shell access."""
+  latestSync: SyncRunDto
+
+  """A single make by id."""
+  make(makeId: ID!): MakeDto
+
+  """
+  Paginated makes. Use `nodes` for the plain unified shape, or `edges` when you need cursors.
+  """
+  makes(after: String, filter: MakeFilterInput, first: Int = 50): MakeConnectionDto!
+
+  """Every distinct vehicle type currently stored."""
+  vehicleTypes: [VehicleTypeDto!]!
+}
+
+enum SyncMode {
+  APPLY
+  DRY_RUN
+}
+
+"""One ingestion run: what it compared against and how it ended."""
+type SyncRunDto {
+  durationMs: Int
+  error: String
+  finishedAt: DateTime
+  id: ID!
+
+  """Roster signature this run produced."""
+  makesDigest: String
+  mode: SyncMode!
+
+  """Signature it compared against, so a run explains its own verdict."""
+  previousMakesDigest: String
+  rosterChanged: Boolean
+  startedAt: DateTime!
+  stats: SyncStatsDto!
+  status: SyncStatus!
+  trigger: SyncTrigger!
+}
+
+"""Counts recorded for an ingestion run."""
+type SyncStatsDto {
+  makesAdded: Int!
+  makesRemoved: Int!
+  makesRenamed: Int!
+  makesTotal: Int!
+  makesUnchanged: Int!
+  skippedEntries: Int!
+  typesChanged: Int!
+  typesFailed: Int!
+  typesFetched: Int!
+  typesUnchanged: Int!
+}
+
+enum SyncStatus {
+  COMPLETED
+  FAILED
+  PARTIAL
+  RUNNING
+}
+
+enum SyncTrigger {
+  CRON
+  MANUAL
+  ON_DEMAND
+  STARTUP
+}
+
+"""A category of vehicle, as classified by NHTSA vPIC."""
+type VehicleTypeDto {
+  """Upstream VehicleTypeId."""
+  typeId: ID!
+
+  """Human-readable type name, e.g. "Passenger Car"."""
+  typeName: String!
+}
