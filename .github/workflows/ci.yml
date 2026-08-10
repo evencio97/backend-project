@@ -7,6 +7,8 @@ on:
 
 env:
   NODE_VERSION: '22'
+  # `npm ci` runs `prisma generate` which loads prisma.config.ts and resolves DATABASE_URL
+  DATABASE_URL: postgresql://build:build@127.0.0.1:5432/build
 
 jobs:
   lint:
