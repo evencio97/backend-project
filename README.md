@@ -122,8 +122,8 @@ erDiagram
         string type_name
     }
     MAKE_VEHICLE_TYPE {
-        int make_id PK-FK
-        int type_id PK-FK
+        int make_id PK, FK
+        int type_id PK, FK
     }
 ```
 
